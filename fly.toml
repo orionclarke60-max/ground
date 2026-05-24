@@ -1,0 +1,24 @@
+# ── GROUND — Fly.io config ──────────────────────────────────────────────────────
+# After running `fly launch`, Fly will fill in your app name automatically.
+# Do NOT change the [[mounts]] section — it points to your persistent SQLite volume.
+
+app = "ground-life-os"
+primary_region = "ord"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  PORT     = "3000"
+
+[http_service]
+  internal_port       = 3000
+  force_https         = true
+  auto_stop_machines  = "stop"
+  auto_start_machines = true
+  min_machines_running = 1        # keeps it warm so your phone loads instantly
+
+[[mounts]]
+  source      = "ground_data"    # volume name (created in step 4 below)
+  destination = "/data"          # where the volume appears inside the container
