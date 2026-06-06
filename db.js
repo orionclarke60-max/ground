@@ -154,6 +154,10 @@ function addTask(type, text)  { return db.prepare('INSERT INTO tasks (type, text
 function updateTask(id, done) { db.prepare('UPDATE tasks SET done = ? WHERE id = ?').run(done ? 1 : 0, id); }
 function deleteTask(id)       { db.prepare('DELETE FROM tasks WHERE id = ?').run(id); }
 
+function getAllTimeBest() {
+  return db.prepare('SELECT exercise, MAX(weight) AS best_weight FROM gym_logs GROUP BY exercise').all();
+}
+
 // ── Business snapshots ────────────────────────────────────────────────────────
 function getLatestSnapshot() {
   return db.prepare('SELECT * FROM business_snapshots ORDER BY id DESC LIMIT 1').get()
@@ -179,7 +183,7 @@ function incrementStreak(type) {
 module.exports = {
   getSetting, setSetting,
   getGymLogs, upsertGymLog, updateGymLog, deleteGymLog, deleteExerciseAllLogs,
-  getExerciseHistory, getDistinctExercises, getWeeklyData, getDailyBest,
+  getExerciseHistory, getDistinctExercises, getWeeklyData, getDailyBest, getAllTimeBest,
   getTasks, addTask, updateTask, deleteTask,
   getLatestSnapshot, addSnapshot, getSnapshotHistory,
   getStreaks, incrementStreak

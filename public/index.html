@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>GROUND — Life OS</title>
 
 <!-- PWA -->
@@ -18,17 +18,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;min-width:0}
 :root{
   --bg:#060606;--s1:#101010;--s2:#181818;--s3:#202020;
   --gold:#c9a96e;--gold-lo:rgba(201,169,110,0.10);--gold-mid:rgba(201,169,110,0.22);--gold-border:rgba(201,169,110,0.28);
   --tx:#ede8dd;--tx2:#8a8070;--tx3:#4a4540;
   --green:#6dbf92;--red:#d4635a;--r:12px;--rs:8px;
 }
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;background:var(--bg);overflow-x:hidden;-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--tx);font-family:'DM Sans',system-ui,sans-serif;font-weight:300;
-  min-height:100vh;max-width:500px;margin:0 auto;overflow-x:hidden;-webkit-font-smoothing:antialiased;
-  padding-bottom:env(safe-area-inset-bottom);}
+  min-height:100vh;width:100%;max-width:500px;margin:0 auto;overflow-x:hidden;-webkit-font-smoothing:antialiased;
+  padding-bottom:env(safe-area-inset-bottom);position:relative;}
 .hdr{display:flex;align-items:center;justify-content:space-between;padding:22px 24px 0;
   position:sticky;top:0;background:var(--bg);z-index:10;}
 .logo{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:300;letter-spacing:0.18em;
@@ -47,7 +47,7 @@ body{background:var(--bg);color:var(--tx);font-family:'DM Sans',system-ui,sans-s
   background:var(--gold);transform:scaleX(0);transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1);}
 .tab-btn.active{color:var(--gold)}
 .tab-btn.active::after{transform:scaleX(1)}
-.panel{display:none;padding:28px 22px 100px}
+.panel{display:none;padding:24px 16px 100px}
 .panel.active{display:block;animation:panelIn 0.38s cubic-bezier(0.16,1,0.3,1)}
 @keyframes panelIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
 .card{background:var(--s1);border:1px solid rgba(255,255,255,0.05);border-radius:var(--r);padding:18px 20px;margin-bottom:14px;}
@@ -78,11 +78,12 @@ body{background:var(--bg);color:var(--tx);font-family:'DM Sans',system-ui,sans-s
 .task-del{background:none;border:none;color:var(--tx3);cursor:pointer;font-size:18px;padding:0 4px;
   transition:color 0.2s;line-height:1;}
 .task-del:hover{color:var(--red)}
-.row{display:flex;gap:8px;margin-bottom:10px}
+.row{display:flex;gap:8px;margin-bottom:10px;width:100%}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
 input[type=text],input[type=number],input[type=password],select{
   background:var(--s2);border:1px solid rgba(255,255,255,0.07);border-radius:var(--rs);
   color:var(--tx);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:300;
-  padding:10px 14px;flex:1;outline:none;transition:border-color 0.2s,background 0.2s;-webkit-appearance:none;}
+  padding:10px 12px;width:100%;outline:none;transition:border-color 0.2s,background 0.2s;-webkit-appearance:none;}
 input:focus,select:focus{border-color:var(--gold-border);background:var(--s3)}
 input::placeholder{color:var(--tx3)}
 select option{background:var(--s2)}
@@ -197,6 +198,11 @@ select option{background:var(--s2)}
 .lift-editor{padding:0 18px 14px;display:none}
 .lift-editor.open{display:block;animation:fadeUp 0.22s}
 .save-flash{font-size:11px;color:var(--green);text-align:center;margin-top:6px;animation:flashIn 0.3s}
+.lift-hist{margin-top:8px;border-top:1px solid rgba(255,255,255,0.05);padding-top:8px}
+.lift-hist-label{font-size:10px;color:var(--tx3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:4px}
+.lift-hist-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--tx2);padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.03)}
+.lift-hist-row:last-child{border-bottom:none}
+.lift-hist-date{color:var(--tx3);min-width:52px}
 @keyframes flashIn{from{opacity:0}to{opacity:1}}
 .vbar{display:flex;align-items:center;gap:10px;background:var(--s1);border:1px solid rgba(255,255,255,0.07);
   border-radius:50px;padding:10px 14px 10px 12px;margin-bottom:18px;transition:border-color 0.2s;}
@@ -263,6 +269,8 @@ select option{background:var(--s2)}
 .gcal-disconnect{font-size:11px;color:var(--tx3);cursor:pointer;padding:2px 0;
   background:none;border:none;transition:color 0.2s;}
 .gcal-disconnect:hover{color:var(--red)}
+.gcal-embed-wrap{position:relative;width:100%;border-radius:var(--r);overflow:hidden;background:var(--s2)}
+.gcal-embed-wrap iframe{width:100%;height:420px;border:none;display:block}
 /* ── Equipment illustrations (log row) ──────────────────────────────────────── */
 .equip-icon{flex-shrink:0;display:flex;align-items:center;opacity:0.88}
 </style>
@@ -352,8 +360,8 @@ select option{background:var(--s2)}
         <div id="ex-drop" class="ex-drop hidden"></div>
       </div>
     </div>
-    <div class="row">
-      <input type="number" id="g-wt" placeholder="Weight (lbs)" min="0" oninput="debounce(updateBarbell,100)()">
+    <div class="grid3">
+      <input type="number" id="g-wt" placeholder="Weight" min="0" oninput="debounce(updateBarbell,100)()">
       <input type="number" id="g-reps" placeholder="Reps" min="1">
       <input type="number" id="g-sets" placeholder="Sets" min="1">
     </div>
@@ -561,9 +569,20 @@ async function loadGcal() {
   try {
     const data = await GET('/gcal/events');
     if (!data.connected) { renderGcalConnect(); return; }
+    if (data.embedUrl) { renderGcalEmbed(data.embedUrl); return; }
     gcalEvents = data.events;
     renderGcalList();
   } catch(e) { renderGcalConnect(); }
+}
+
+function renderGcalEmbed(url) {
+  const el = document.getElementById('today-gcal');
+  if (!el) return;
+  el.innerHTML = `
+    <div class="gcal-embed-wrap">
+      <iframe src="${escAttr(url)}" frameborder="0" scrolling="no" allowfullscreen></iframe>
+    </div>
+    <button class="gcal-disconnect" onclick="disconnectGcal()" style="margin-top:8px">Disconnect calendar</button>`;
 }
 
 function renderGcalConnect() {
@@ -571,9 +590,34 @@ function renderGcalConnect() {
   if (!el) return;
   el.innerHTML = `
     <div class="gcal-connect">
-      <div class="gcal-connect-txt">Connect Google Calendar to see today's events</div>
-      <a href="/api/gcal/auth" class="btn" style="font-size:12px;padding:8px 16px;text-decoration:none">Connect →</a>
+      <div class="gcal-connect-txt" style="margin-bottom:10px">Paste your Google Calendar URL to connect</div>
+      <div style="display:flex;gap:8px;width:100%">
+        <input type="text" id="gcal-url-inp" placeholder="https://calendar.google.com/calendar/…"
+               style="flex:1;min-width:0;font-size:12px;padding:8px 10px;border-radius:var(--r);
+                      background:var(--s2);border:1px solid rgba(255,255,255,0.1);color:var(--tx);outline:none">
+        <button class="btn" id="gcal-save-btn" onclick="saveIcalUrl()" style="font-size:12px;padding:8px 14px;flex-shrink:0">Connect →</button>
+      </div>
+      <div style="font-size:11px;color:var(--tx3);margin-top:8px;line-height:1.6">
+        In Google Calendar → Settings (⚙) → click your calendar name → scroll to
+        <strong style="color:var(--tx2)">"Secret address in iCal format"</strong> → copy that URL here.
+      </div>
     </div>`;
+}
+
+async function saveIcalUrl() {
+  const inp = document.getElementById('gcal-url-inp');
+  const btn = document.getElementById('gcal-save-btn');
+  const url = inp ? inp.value.trim() : '';
+  if (!url) return;
+  btn.disabled = true; btn.textContent = '…';
+  try {
+    const endpoint = url.includes('/embed') ? '/gcal/embed' : '/gcal/ical';
+    await POST(endpoint, { url });
+    await loadGcal();
+  } catch(e) {
+    showToast('Could not connect — check the URL', 'warn');
+    btn.disabled = false; btn.textContent = 'Connect →';
+  }
 }
 
 function renderGcalList() {
@@ -673,7 +717,7 @@ function switchTab(t) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   document.getElementById('panel-' + t).classList.add('active');
   if (t === 'today')    loadGcal();
-  if (t === 'gym')      { loadGymLog(); setTimeout(() => { renderWeeklyCharts(); renderGymChart(); }, 50); }
+  if (t === 'gym')      { loadGymLog(); loadGymAllBest(); setTimeout(() => { renderWeeklyCharts(); renderGymChart(); }, 50); }
   if (t === 'business') setTimeout(() => { renderRing(); loadBizChart(); }, 50);
 }
 
@@ -887,6 +931,17 @@ function logEquipSVG(exerciseName, weight) {
 
 // ── Gym log ───────────────────────────────────────────────────────────────────
 let gymLogs = [];
+let gymAllBest = {};
+
+async function loadGymAllBest() {
+  try {
+    const data = await GET('/gym/allbest');
+    gymAllBest = {};
+    data.forEach(r => { gymAllBest[r.exercise] = r.best_weight; });
+    if (liftsOpen) renderLiftsPanel();
+  } catch(e) {}
+}
+
 async function loadGymLog() {
   try {
     gymLogs = await GET('/gym/logs?date=' + today());
@@ -1157,14 +1212,16 @@ function renderLiftsPanel() {
   const panel = document.getElementById('lifts-panel');
   if (!gymExercises.length) { panel.innerHTML = '<div class="empty" style="padding:16px">No exercises logged yet</div>'; return; }
   panel.innerHTML = gymExercises.map((ex, i) => {
-    const logs = gymLogs.filter(l => l.exercise === ex);
-    const best = logs.length ? Math.max(...logs.map(l => l.weight)) : 0;
-    const last = logs.slice(-1)[0];
+    const allBest = gymAllBest[ex] || 0;
+    const todayLog = gymLogs.find(l => l.exercise === ex);
+    const wtVal = todayLog && todayLog.weight ? todayLog.weight : '';
+    const rpVal = todayLog ? todayLog.reps : '';
+    const stVal = todayLog ? todayLog.sets : 1;
     return `<div class="lift-row">
       <div class="lift-hdr">
-        <div class="lift-name" onclick="toggleLiftEditor(${i})" style="flex:1;cursor:pointer">${escHtml(ex)}</div>
-        <div class="lift-best" onclick="toggleLiftEditor(${i})" style="cursor:pointer">${best > 0 ? best + ' lbs best' : 'BW'}</div>
-        <span class="lift-chev" id="lchev-${i}" onclick="toggleLiftEditor(${i})" style="cursor:pointer">▾</span>
+        <div class="lift-name" onclick="toggleLiftEditor(${i},${JSON.stringify(ex)})" style="flex:1;cursor:pointer">${escHtml(ex)}</div>
+        <div class="lift-best" id="lb-${i}" onclick="toggleLiftEditor(${i},${JSON.stringify(ex)})" style="cursor:pointer">${allBest > 0 ? allBest + ' lbs best' : 'BW'}</div>
+        <span class="lift-chev" id="lchev-${i}" onclick="toggleLiftEditor(${i},${JSON.stringify(ex)})" style="cursor:pointer">▾</span>
         <button class="row-delete-btn" onclick="deleteExercise(${JSON.stringify(ex)})" title="Delete this exercise" style="margin-left:8px">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>
@@ -1172,24 +1229,49 @@ function renderLiftsPanel() {
         </button>
       </div>
       <div class="lift-editor" id="led-${i}">
-        <div class="row" style="margin-bottom:8px">
-          <input type="number" placeholder="Weight" id="le-wt-${i}" value="${last&&last.weight?last.weight:''}" style="flex:1">
-          <input type="number" placeholder="Reps" id="le-rp-${i}" value="${last?last.reps:''}" style="flex:1">
-          <input type="number" placeholder="Sets" id="le-st-${i}" value="${last?last.sets:1}" style="flex:1">
+        <div class="grid3" style="margin-bottom:8px">
+          <input type="number" placeholder="Weight" id="le-wt-${i}" value="${wtVal}">
+          <input type="number" placeholder="Reps" id="le-rp-${i}" value="${rpVal}">
+          <input type="number" placeholder="Sets" id="le-st-${i}" value="${stVal}">
         </div>
         <button class="btn" onclick="saveLiftEdit(${i},${JSON.stringify(ex)})" style="width:100%;font-size:12px;padding:8px">Save update →</button>
         <div id="le-flash-${i}"></div>
+        <div id="lhist-${i}" class="lift-hist"></div>
       </div>
     </div>`;
   }).join('');
 }
 
-function toggleLiftEditor(i) {
+function toggleLiftEditor(i, ex) {
   const editor=document.getElementById('led-'+i), chev=document.getElementById('lchev-'+i);
   const isOpen=editor.classList.contains('open');
   document.querySelectorAll('.lift-editor').forEach(e=>e.classList.remove('open'));
   document.querySelectorAll('.lift-chev').forEach(c=>c.classList.remove('open'));
-  if(!isOpen){editor.classList.add('open');chev.classList.add('open');}
+  if(!isOpen){
+    editor.classList.add('open');
+    chev.classList.add('open');
+    if(ex) loadLiftHistory(i, ex);
+  }
+}
+
+async function loadLiftHistory(i, ex) {
+  const histEl = document.getElementById('lhist-'+i);
+  if (!histEl) return;
+  histEl.innerHTML = '<div class="lift-hist-label" style="opacity:0.4">Loading…</div>';
+  try {
+    const history = await GET('/gym/history/' + encodeURIComponent(ex));
+    if (!history.length) { histEl.innerHTML = ''; return; }
+    const recent = history.slice(-8).reverse();
+    histEl.innerHTML = '<div class="lift-hist-label">Recent sessions</div>' +
+      recent.map(h => {
+        const d = new Date(h.date + 'T12:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric'});
+        return `<div class="lift-hist-row">
+          <span class="lift-hist-date">${d}</span>
+          <span>${h.weight > 0 ? h.weight + ' lbs' : 'BW'}</span>
+          <span>${h.reps} reps</span>
+        </div>`;
+      }).join('');
+  } catch(e) { histEl.innerHTML = ''; }
 }
 
 async function deleteExercise(ex) {
@@ -1212,17 +1294,34 @@ async function saveLiftEdit(i, ex) {
   const rp=parseInt(document.getElementById('le-rp-'+i).value)||0;
   const st=parseInt(document.getElementById('le-st-'+i).value)||1;
   if(!rp) return;
+  const flash=document.getElementById('le-flash-'+i);
   try {
-    const result = await POST('/gym/logs', { exercise: ex, weight: wt, reps: rp, sets: st });
-    const flash=document.getElementById('le-flash-'+i);
-    if (result.skipped) {
-      flash.innerHTML='<div class="save-flash" style="color:var(--red)">⚠ Higher weight already logged today</div>';
+    const existingLog = gymLogs.find(l => l.exercise === ex);
+    if (existingLog) {
+      // Direct update — saves reps/sets even when weight is unchanged
+      await PATCH('/gym/logs/' + existingLog.id, { weight: wt, reps: rp, sets: st });
+      existingLog.weight = wt; existingLog.reps = rp; existingLog.sets = st;
+      flash.innerHTML='<div class="save-flash">✓ Updated</div>';
     } else {
-      flash.innerHTML=`<div class="save-flash">${result.replaced ? '↑ New best saved ✓' : '✓ Saved & chart updated'}</div>`;
-      await loadGymLog(); renderWeeklyCharts(); renderGymChart();
+      const result = await POST('/gym/logs', { exercise: ex, weight: wt, reps: rp, sets: st });
+      if (result.skipped) {
+        flash.innerHTML='<div class="save-flash" style="color:var(--red)">⚠ Higher weight already logged today</div>';
+      } else {
+        gymLogs.push({ id: result.id, date: today(), exercise: ex, weight: wt, reps: rp, sets: st });
+        flash.innerHTML=`<div class="save-flash">${result.replaced ? '↑ New best saved ✓' : '✓ Saved'}</div>`;
+      }
     }
-    setTimeout(()=>{flash.innerHTML='';},2400);
+    // Update all-time best label in-place (no full re-render)
+    if (wt > (gymAllBest[ex] || 0)) {
+      gymAllBest[ex] = wt;
+      const bestEl = document.getElementById('lb-'+i);
+      if (bestEl) bestEl.textContent = wt + ' lbs best';
+    }
+    renderWeeklyCharts();
+    renderGymChart();
+    loadLiftHistory(i, ex);
   } catch(e) { showErr(e.message); }
+  setTimeout(()=>{ const f=document.getElementById('le-flash-'+i); if(f) f.innerHTML=''; }, 2400);
 }
 
 // ── Weekly / Daily charts ──────────────────────────────────────────────────────

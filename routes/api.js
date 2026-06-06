@@ -1,6 +1,7 @@
 const express = require('express');
 const router  = express.Router();
 const Anthropic = require('@anthropic-ai/sdk').default;
+const ical = require('node-ical');
 const db = require('../db');
 
 // ── Anthropic client (lazy — initialised on first request) ────────────────────
@@ -82,6 +83,11 @@ router.get('/gym/weekly', wrap((req, res) => {
 // GET /api/gym/daily  — best weight per exercise per day, trailing 7 days
 router.get('/gym/daily', wrap((req, res) => {
   res.json(db.getDailyBest());
+}));
+
+// GET /api/gym/allbest  — all-time best weight per exercise
+router.get('/gym/allbest', wrap((req, res) => {
+  res.json(db.getAllTimeBest());
 }));
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -196,119 +202,101 @@ router.post('/ai', wrap(async (req, res) => {
 }));
 
 // ════════════════════════════════════════════════════════════════════════════
-// GOOGLE CALENDAR
+// GOOGLE CALENDAR  (iCal / no-credentials approach)
 // ════════════════════════════════════════════════════════════════════════════
 
-const GCAL_AUTH   = 'https://accounts.google.com/o/oauth2/v2/auth';
-const GCAL_TOKEN  = 'https://oauth2.googleapis.com/token';
-const GCAL_EVENTS = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+async function getTodayEventsFromIcal(rawUrl) {
+  const url = rawUrl.replace(/^webcal:\/\//, 'https://');
+  const events = await ical.async.fromURL(url);
+  const todayStr = new Date().toISOString().split('T')[0];
+  const dayStart = new Date(todayStr + 'T00:00:00');
+  const dayEnd   = new Date(todayStr + 'T23:59:59');
 
-function gcalRedirectUri(req) {
-  return process.env.GOOGLE_REDIRECT_URI ||
-    `${req.protocol}://${req.get('host')}/api/gcal/callback`;
-}
-
-async function refreshGcalToken(req) {
-  const refresh = db.getSetting('gcal_refresh_token');
-  if (!refresh) return null;
-  const r = await fetch(GCAL_TOKEN, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      refresh_token: refresh,
-      client_id:     process.env.GOOGLE_CLIENT_ID,
-      client_secret: process.env.GOOGLE_CLIENT_SECRET,
-      grant_type:    'refresh_token',
-    }),
-  });
-  const t = await r.json();
-  if (t.error) return null;
-  db.setSetting('gcal_access_token', t.access_token);
-  return t.access_token;
+  const results = [];
+  for (const ev of Object.values(events)) {
+    if (ev.type !== 'VEVENT') continue;
+    try {
+      if (ev.rrule) {
+        // Expand recurring event to find today's occurrence
+        const occurrences = ev.rrule.between(dayStart, dayEnd, true);
+        if (occurrences.length > 0) {
+          const start = occurrences[0];
+          results.push({
+            id:     ev.uid + '_' + start.toISOString(),
+            title:  ev.summary || '(No title)',
+            start:  start.toISOString(),
+            end:    null,
+            allDay: !(ev.start instanceof Date && ev.start.getHours),
+            color:  null,
+          });
+        }
+      } else {
+        const start = new Date(ev.start);
+        const end   = new Date(ev.end || ev.start);
+        if (start <= dayEnd && end >= dayStart) {
+          const allDay = ev.start && ev.start.dateOnly;
+          results.push({
+            id:     ev.uid,
+            title:  ev.summary || '(No title)',
+            start:  allDay ? null : start.toISOString(),
+            end:    allDay ? null : end.toISOString(),
+            allDay: !!allDay,
+            color:  null,
+          });
+        }
+      }
+    } catch(e) { /* skip malformed events */ }
+  }
+  return results.sort((a, b) => (a.allDay ? -1 : 0) - (b.allDay ? -1 : 0) || (a.start || '').localeCompare(b.start || ''));
 }
 
 // GET /api/gcal/status
 router.get('/gcal/status', wrap((req, res) => {
-  res.json({ connected: !!db.getSetting('gcal_access_token') });
+  const connected = !!(db.getSetting('gcal_embed_url') || db.getSetting('gcal_ical_url'));
+  res.json({ connected });
 }));
 
-// GET /api/gcal/auth  — starts OAuth flow
-router.get('/gcal/auth', (req, res) => {
-  if (!process.env.GOOGLE_CLIENT_ID) {
-    return res.status(503).send('Add GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET to .env and restart.');
+// POST /api/gcal/embed  — save embed URL
+router.post('/gcal/embed', wrap((req, res) => {
+  const { url } = req.body;
+  if (!url) return res.status(400).json({ error: 'url required' });
+  db.setSetting('gcal_embed_url', String(url).trim());
+  db.setSetting('gcal_ical_url', '');
+  res.json({ ok: true });
+}));
+
+// POST /api/gcal/ical  — save iCal URL (no OAuth needed)
+router.post('/gcal/ical', wrap(async (req, res) => {
+  const { url } = req.body;
+  if (!url) return res.status(400).json({ error: 'url required' });
+  const normalized = String(url).trim().replace(/^webcal:\/\//, 'https://');
+  try { await ical.async.fromURL(normalized); } catch(e) {
+    return res.status(400).json({ error: 'Could not fetch calendar — check the URL and try again' });
   }
-  const params = new URLSearchParams({
-    client_id:     process.env.GOOGLE_CLIENT_ID,
-    redirect_uri:  gcalRedirectUri(req),
-    response_type: 'code',
-    scope:         'https://www.googleapis.com/auth/calendar.readonly',
-    access_type:   'offline',
-    prompt:        'consent',
-  });
-  res.redirect(`${GCAL_AUTH}?${params}`);
-});
-
-// GET /api/gcal/callback  — OAuth callback, exchanges code for tokens
-router.get('/gcal/callback', wrap(async (req, res) => {
-  const { code, error } = req.query;
-  if (error || !code) return res.redirect('/?gcal=error');
-  const r = await fetch(GCAL_TOKEN, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      code,
-      client_id:     process.env.GOOGLE_CLIENT_ID,
-      client_secret: process.env.GOOGLE_CLIENT_SECRET,
-      redirect_uri:  gcalRedirectUri(req),
-      grant_type:    'authorization_code',
-    }),
-  });
-  const t = await r.json();
-  if (t.error) return res.redirect('/?gcal=error');
-  db.setSetting('gcal_access_token', t.access_token);
-  if (t.refresh_token) db.setSetting('gcal_refresh_token', t.refresh_token);
-  res.redirect('/?gcal=connected');
+  db.setSetting('gcal_ical_url', normalized);
+  db.setSetting('gcal_embed_url', '');
+  res.json({ ok: true });
 }));
 
-// GET /api/gcal/events  — today's events
+// GET /api/gcal/events  — returns embedUrl or today's events from iCal
 router.get('/gcal/events', wrap(async (req, res) => {
-  let token = db.getSetting('gcal_access_token');
-  if (!token) return res.json({ connected: false, events: [] });
+  const embedUrl = db.getSetting('gcal_embed_url');
+  if (embedUrl) return res.json({ connected: true, embedUrl, events: [] });
 
-  const start = new Date(); start.setHours(0,0,0,0);
-  const end   = new Date(); end.setHours(23,59,59,999);
-  const qs = new URLSearchParams({
-    timeMin: start.toISOString(), timeMax: end.toISOString(),
-    singleEvents: 'true', orderBy: 'startTime', maxResults: '25',
-  });
-
-  let resp = await fetch(`${GCAL_EVENTS}?${qs}`, { headers: { Authorization: `Bearer ${token}` } });
-
-  // Token expired → try refresh once
-  if (resp.status === 401) {
-    token = await refreshGcalToken(req);
-    if (!token) return res.json({ connected: false, events: [] });
-    resp = await fetch(`${GCAL_EVENTS}?${qs}`, { headers: { Authorization: `Bearer ${token}` } });
+  const icalUrl = db.getSetting('gcal_ical_url');
+  if (!icalUrl) return res.json({ connected: false, events: [] });
+  try {
+    const events = await getTodayEventsFromIcal(icalUrl);
+    res.json({ connected: true, events });
+  } catch(e) {
+    res.json({ connected: false, events: [], error: e.message });
   }
-
-  if (!resp.ok) return res.json({ connected: true, events: [], error: `Calendar API ${resp.status}` });
-
-  const data = await resp.json();
-  const events = (data.items || []).map(e => ({
-    id:     e.id,
-    title:  e.summary || '(No title)',
-    start:  e.start?.dateTime || e.start?.date || null,
-    end:    e.end?.dateTime   || e.end?.date   || null,
-    allDay: !e.start?.dateTime,
-    color:  e.colorId || null,
-  }));
-  res.json({ connected: true, events });
 }));
 
 // DELETE /api/gcal/disconnect
 router.delete('/gcal/disconnect', wrap((req, res) => {
-  db.setSetting('gcal_access_token',  '');
-  db.setSetting('gcal_refresh_token', '');
+  db.setSetting('gcal_ical_url', '');
+  db.setSetting('gcal_embed_url', '');
   res.json({ ok: true });
 }));
 
